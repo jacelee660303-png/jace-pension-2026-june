@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JACE PENSION SIMULATION 2026 JUNE</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Oswald:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --navy:   #1E3A5F; --navy2: #2D5F8A; --navy3: #3A7FBF;
+  --teal:   #17847A; --teal2: #20A090;
+  --gold:   #D4A017; --gold2: #F0C040;
+  --red:    #C0392B; --green: #1E8449;
+  --bg:     #0D1B2A; --card:  #132237;
+  --card2:  #1A2F47; --border:#1E3D5C;
+  --text:   #E8F4FF; --sub:   #7AABCC; --muted: #4A7090;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'Noto Sans KR',sans-serif; background:var(--bg); color:var(--text);
+       min-height:100vh; overflow-x:hidden; }
+
+/* ── Header ── */
+header { background:linear-gradient(135deg,#0a1628 0%,var(--navy) 60%,#1a4060 100%);
+  padding:18px 32px; display:flex; justify-content:space-between; align-items:center;
+  border-bottom:2px solid var(--teal); position:sticky; top:0; z-index:100;
+  box-shadow:0 4px 20px rgba(0,0,0,0.5); }
+.logo { font-family:'Oswald',sans-serif; font-size:1.6rem; font-weight:700;
+  letter-spacing:3px; color:var(--gold); text-transform:uppercase; }
+.logo span { color:var(--teal2); }
+.subtitle { font-size:0.78rem; color:var(--sub); letter-spacing:1px; margin-top:2px; }
+.live-badge { background:var(--teal); color:#fff; font-size:0.7rem; padding:4px 10px;
+  border-radius:20px; letter-spacing:1px; animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+/* ── Layout ── */
+.main { display:grid; grid-template-columns:280px 1fr; gap:0; min-height:calc(100vh - 64px); }
+
+/* ── Sidebar ── */
+.sidebar { background:var(--card); border-right:1px solid var(--border); padding:20px 16px;
+  overflow-y:auto; max-height:calc(100vh - 64px); position:sticky; top:64px; }
+.sidebar h3 { font-family:'Oswald',sans-serif; font-size:0.85rem; letter-spacing:2px;
+  color:var(--teal2); text-transform:uppercase; margin:16px 0 10px;
+  border-bottom:1px solid var(--border); padding-bottom:6px; }
+.sidebar h3:first-child { margin-top:0; }
+.input-group { margin-bottom:12px; }
+.input-group label { font-size:0.75rem; color:var(--sub); display:block; margin-bottom:4px; }
+.input-row { display:flex; align-items:center; gap:8px; }
+input[type=range] { flex:1; -webkit-appearance:none; height:4px;
+  background:var(--border); border-radius:2px; outline:none; cursor:pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px;
+  border-radius:50%; background:var(--teal2); cursor:pointer;
+  box-shadow:0 0 6px rgba(32,160,144,0.5); }
+.val-box { background:var(--card2); border:1px solid var(--border); border-radius:6px;
+  padding:3px 8px; min-width:62px; text-align:center; font-size:0.8rem;
+  font-weight:700; color:var(--gold2); font-family:'Oswald',sans-serif; }
+
+/* ── Content ── */
+.content { padding:20px 24px; overflow-y:auto; }
+
+/* ── KPI Grid ── */
+.kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px; }
+.kpi { background:var(--card); border:1px solid var(--border); border-radius:10px;
+  padding:14px 16px; position:relative; overflow:hidden; transition:transform 0.2s; }
+.kpi:hover { transform:translateY(-2px); }
+.kpi::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+.kpi.teal::before  { background:var(--teal2); }
+.kpi.gold::before  { background:var(--gold); }
+.kpi.green::before { background:var(--green); }
+.kpi.red::before   { background:var(--red); }
+.kpi.blue::before  { background:var(--navy3); }
+.kpi.pink::before  { background:#C0392B; }
+.kpi-label { font-size:0.72rem; color:var(--sub); margin-bottom:6px; }
+.kpi-value { font-family:'Oswald',sans-serif; font-size:1.7rem; font-weight:700;
+  color:var(--text); line-height:1; }
+.kpi-sub { font-size:0.7rem; color:var(--muted); margin-top:5px; }
+
+/* ── Chart panels ── */
+.chart-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+.chart-full { margin-bottom:14px; }
+.panel { background:var(--card); border:1px solid var(--border); border-radius:10px;
+  padding:16px; }
+.panel-title { font-family:'Oswald',sans-serif; font-size:0.85rem; letter-spacing:1.5px;
+  color:var(--teal2); text-transform:uppercase; margin-bottom:12px;
+  display:flex; align-items:center; gap:8px; }
+.panel-title::before { content:''; width:4px; height:16px; background:var(--teal); border-radius:2px; }
+canvas { max-width:100%; }
+
+/* ── Summary Table ── */
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:0.78rem; }
+th { background:var(--navy); color:var(--teal2); padding:8px 10px; text-align:center;
+  font-family:'Oswald',sans-serif; letter-spacing:1px; font-size:0.75rem; font-weight:400; }
+td { padding:7px 10px; text-align:center; border-bottom:1px solid var(--border);
+  color:var(--text); }
+tr:nth-child(even) td { background:rgba(30,58,95,0.3); }
+tr:hover td { background:rgba(23,132,122,0.15); }
+td.label { text-align:left; font-weight:700; color:var(--teal2); }
+td.val-good { color:#2ECC71; font-weight:700; }
+td.val-warn { color:var(--gold); }
+
+/* ── Footer ── */
+footer { background:var(--teal); text-align:center; padding:10px;
+  font-size:0.72rem; color:rgba(255,255,255,0.8); letter-spacing:1px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="logo">JACE <span>PENSION</span> SIMULATION 2026 JUNE</div>
+    <div class="subtitle">Personal Retirement Financial Simulation · Real-time Auto Calculation</div>
+  </div>
+  <div class="live-badge">🔴 LIVE</div>
+</header>
+
+<div class="main">
+<!-- ── Sidebar ── -->
+<aside class="sidebar">
+  <h3>👤 기본 정보</h3>
+  <div class="input-group"><label>Jace 출생연도</label>
+    <div class="input-row"><input type="range" id="birthJace" min="1960" max="1975" value="1966" oninput="calc()">
+    <span class="val-box" id="v_birthJace">1966</span></div></div>
+  <div class="input-group"><label>은퇴 시작 연도</label>
+    <div class="input-row"><input type="range" id="retireStart" min="2028" max="2040" value="2031" oninput="calc()">
+    <span class="val-box" id="v_retireStart">2031</span></div></div>
+  <div class="input-group"><label>목표 종료 나이 (세)</label>
+    <div class="input-row"><input type="range" id="endAge" min="80" max="110" value="100" oninput="calc()">
+    <span class="val-box" id="v_endAge">100세</span></div></div>
+
+  <h3>💼 현재 자산 (억원)</h3>
+  <div class="input-group"><label>Jace IRP</label>
+    <div class="input-row"><input type="range" id="irp" min="0" max="20" step="0.25" value="5.75" oninput="calc()">
+    <span class="val-box" id="v_irp">5.75</span></div></div>
+  <div class="input-group"><label>개인연금</label>
+    <div class="input-row"><input type="range" id="pension" min="0" max="15" step="0.25" value="3.5" oninput="calc()">
+    <span class="val-box" id="v_pension">3.50</span></div></div>
+  <div class="input-group"><label>ISA + 저금</label>
+    <div class="input-row"><input type="range" id="isa" min="0" max="5" step="0.25" value="1.5" oninput="calc()">
+    <span class="val-box" id="v_isa">1.50</span></div></div>
+  <div class="input-group"><label>Wife 연금+ISA</label>
+    <div class="input-row"><input type="range" id="wifeAsset" min="0" max="5" step="0.25" value="1.0" oninput="calc()">
+    <span class="val-box" id="v_wifeAsset">1.00</span></div></div>
+
+  <h3>📈 수익률</h3>
+  <div class="input-group"><label>적립기 CAGR (%)</label>
+    <div class="input-row"><input type="range" id="cagr" min="5" max="30" step="0.5" value="17.5" oninput="calc()">
+    <span class="val-box" id="v_cagr">17.5%</span></div></div>
+  <div class="input-group"><label>은퇴후 배당수익률 (%)</label>
+    <div class="input-row"><input type="range" id="divRate" min="5" max="25" step="0.5" value="15" oninput="calc()">
+    <span class="val-box" id="v_divRate">15%</span></div></div>
+  <div class="input-group"><label>주가 CAGR (%)</label>
+    <div class="input-row"><input type="range" id="priceCAGR" min="0" max="10" step="0.5" value="3" oninput="calc()">
+    <span class="val-box" id="v_priceCAGR">3%</span></div></div>
+  <div class="input-group"><label>세율 (%)</label>
+    <div class="input-row"><input type="range" id="taxRate" min="0" max="30" step="1" value="7" oninput="calc()">
+    <span class="val-box" id="v_taxRate">7%</span></div></div>
+
+  <h3>💴 국민연금 (만원/월)</h3>
+  <div class="input-group"><label>Jace NPS</label>
+    <div class="input-row"><input type="range" id="jaceNPS" min="0" max="400" step="5" value="228" oninput="calc()">
+    <span class="val-box" id="v_jaceNPS">228</span></div></div>
+  <div class="input-group"><label>Jace NPS 개시 나이</label>
+    <div class="input-row"><input type="range" id="jaceNPSAge" min="60" max="70" step="1" value="64" oninput="calc()">
+    <span class="val-box" id="v_jaceNPSAge">64세</span></div></div>
+  <div class="input-group"><label>Wife NPS</label>
+    <div class="input-row"><input type="range" id="wifeNPS" min="0" max="200" step="5" value="47" oninput="calc()">
+    <span class="val-box" id="v_wifeNPS">47</span></div></div>
+
+  <h3>🌴 생활비 (만원/월)</h3>
+  <div class="input-group"><label>1단계 (은퇴 1~10년)</label>
+    <div class="input-row"><input type="range" id="live1" min="300" max="1200" step="50" value="700" oninput="calc()">
+    <span class="val-box" id="v_live1">700</span></div></div>
+  <div class="input-group"><label>2단계 (11~20년)</label>
+    <div class="input-row"><input type="range" id="live2" min="200" max="1000" step="50" value="600" oninput="calc()">
+    <span class="val-box" id="v_live2">600</span></div></div>
+  <div class="input-group"><label>3단계 (21년+)</label>
+    <div class="input-row"><input type="range" id="live3" min="200" max="800" step="50" value="500" oninput="calc()">
+    <span class="val-box" id="v_live3">500</span></div></div>
+
+  <h3>🏠 이벤트</h3>
+  <div class="input-group"><label>주택 구입 (억원)</label>
+    <div class="input-row"><input type="range" id="house" min="0" max="20" step="0.5" value="10" oninput="calc()">
+    <span class="val-box" id="v_house">10</span></div></div>
+  <div class="input-group"><label>연간 여행비 (억원)</label>
+    <div class="input-row"><input type="range" id="travel" min="0" max="3" step="0.1" value="1.0" oninput="calc()">
+    <span class="val-box" id="v_travel">1.0</span></div></div>
+  <div class="input-group"><label>실버 보증금 (억원)</label>
+    <div class="input-row"><input type="range" id="silverDep" min="0" max="10" step="0.5" value="3" oninput="calc()">
+    <span class="val-box" id="v_silverDep">3</span></div></div>
+  <div class="input-group"><label>실버 관리비 (만원/월)</label>
+    <div class="input-row"><input type="range" id="silverFee" min="0" max="500" step="10" value="250" oninput="calc()">
+    <span class="val-box" id="v_silverFee">250</span></div></div>
+  <div class="input-group"><label>실버 입주 나이</label>
+    <div class="input-row"><input type="range" id="silverAge" min="70" max="90" step="1" value="80" oninput="calc()">
+    <span class="val-box" id="v_silverAge">80세</span></div></div>
+</aside>
+
+<!-- ── Main Content ── -->
+<main class="content">
+  <!-- KPI Row 1 -->
+  <div class="kpi-grid" id="kpi-grid"></div>
+  <!-- KPI Row 2 -->
+  <div class="kpi-grid" id="kpi-grid2"></div>
+
+  <div class="chart-row">
+    <div class="panel">
+      <div class="panel-title">📈 자산 성장 추이 (적립기)</div>
+      <canvas id="accChart" height="200"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title">🏖 은퇴 후 자산 잔고</div>
+      <canvas id="retChart" height="200"></canvas>
+    </div>
+  </div>
+
+  <div class="panel chart-full">
+    <div class="panel-title">💰 연도별 월 소득 구조 (만원/월)</div>
+    <canvas id="incChart" height="120"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">🗓 생애 단계별 재무 요약</div>
+    <div class="table-wrap"><table id="summaryTable"></table></div>
+  </div>
+</main>
+</div>
+
+<footer>📊 JACE PENSION SIMULATION 2026 JUNE — Real-time Retirement Financial Planning Dashboard</footer>
+
+<script>
+let accChart, retChart, incChart;
+
+function v(id) { return parseFloat(document.getElementById(id).value); }
+
+function setVal(id, text) {
+  document.getElementById('v_'+id).textContent = text;
+}
+
+function fmt(n, dec=1) {
+  if(n >= 10000) return (n/10000).toFixed(dec)+'조';
+  if(n >= 1) return n.toFixed(dec)+'억';
+  return (n*10000).toFixed(0)+'만';
+}
+
+function calc() {
+  const birthJace = v('birthJace');
+  const retireStart = v('retireStart');
+  const endAge = v('endAge');
+  const endYear = birthJace + endAge;
+  const accEndYear = retireStart - 1;
+  const curYear = 2026;
+
+  const irp = v('irp'), pen = v('pension'), isa = v('isa'), wf = v('wifeAsset');
+  const totalNow = irp + pen + isa + wf;
+  const cagr = v('cagr') / 100;
+  const divRate = v('divRate') / 100;
+  const pcagr = v('priceCAGR') / 100;
+  const tax = v('taxRate') / 100;
+  const jNPS = v('jaceNPS') / 10000; // 억/월
+  const wNPS = v('wifeNPS') / 10000;
+  const jNPSYear = birthJace + v('jaceNPSAge');
+  const wNPSYear = 1969 + 65; // wife birth 1969 + 65
+  const live1 = v('live1') / 10000; // 억/월
+  const live2 = v('live2') / 10000;
+  const live3 = v('live3') / 10000;
+  const house = v('house');
+  const travel = v('travel');
+  const silverDep = v('silverDep');
+  const silverFee = v('silverFee') / 10000; // 억/월
+  const silverAge = v('silverAge');
+  const silverYear = birthJace + silverAge;
+  const travelYears = 20; // 20년 여행
+
+  // ── 레이블 업데이트 ──
+  setVal('birthJace', birthJace);
+  setVal('retireStart', retireStart);
+  setVal('endAge', endAge+'세');
+  setVal('irp', irp.toFixed(2));
+  setVal('pension', pen.toFixed(2));
+  setVal('isa', isa.toFixed(2));
+  setVal('wifeAsset', wf.toFixed(2));
+  setVal('cagr', v('cagr')+'%');
+  setVal('divRate', v('divRate')+'%');
+  setVal('priceCAGR', v('priceCAGR')+'%');
+  setVal('taxRate', v('taxRate')+'%');
+  setVal('jaceNPS', v('jaceNPS'));
+  setVal('jaceNPSAge', v('jaceNPSAge')+'세');
+  setVal('wifeNPS', v('wifeNPS'));
+  setVal('live1', v('live1'));
+  setVal('live2', v('live2'));
+  setVal('live3', v('live3'));
+  setVal('house', v('house'));
+  setVal('travel', v('travel'));
+  setVal('silverDep', v('silverDep'));
+  setVal('silverFee', v('silverFee'));
+  setVal('silverAge', v('silverAge')+'세');
+
+  // ── 적립기 시뮬레이션 ──
+  const accYears = [], accTotals = [], accLabels = [];
+  let bal = totalNow;
+  for(let y = curYear; y <= accEndYear; y++) {
+    bal = bal * (1 + cagr);
+    accYears.push(y);
+    accTotals.push(+bal.toFixed(2));
+    accLabels.push(y+'');
+  }
+  const retireBalance = accTotals[accTotals.length - 1] || totalNow;
+
+  // ── 은퇴후 시뮬레이션 ──
+  const retYears = [], retBals = [], retIncome = [], retWithdraw = [];
+  let rBal = retireBalance;
+
+  for(let y = retireStart; y <= endYear; y++) {
+    const age = y - birthJace;
+    // 소득
+    const jNPSval = y >= jNPSYear ? jNPS * (1 - tax) : 0;
+    const wNPSval = y >= wNPSYear ? wNPS * (1 - tax) : 0;
+    const npsAnn = (jNPSval + wNPSval) * 12;
+
+    // 생활비
+    const retAge = y - retireStart;
+    let living;
+    if(retAge < 10) living = live1;
+    else if(retAge < 20) living = live2;
+    else living = live3;
+
+    const silverMon = y >= silverYear ? silverFee : 0;
+    const annLiving = (living + silverMon) * 12;
+
+    // 이벤트
+    let events = 0;
+    if(y === retireStart) events += house;
+    if(y >= retireStart && y < retireStart + travelYears) events += travel;
+    if(y === silverYear) events += silverDep;
+    if((y - retireStart) % 7 === 1 && y <= endYear - 5) events += 1; // 차량
+
+    // 연 인출
+    const acctWithdraw = Math.max(0, annLiving - npsAnn);
+    const totalWithdraw = acctWithdraw + events;
+
+    // 배당 수익 (세후)
+    const divIncome = rBal * divRate * (1 - tax);
+    const priceGain = rBal * pcagr;
+
+    rBal = rBal + divIncome + priceGain - totalWithdraw;
+    if(rBal < 0) rBal = 0;
+
+    retYears.push(y);
+    retBals.push(+rBal.toFixed(1));
+    retIncome.push(+(divIncome + priceGain).toFixed(1));
+    retWithdraw.push(+totalWithdraw.toFixed(1));
+  }
+
+  const bal100 = retBals[retBals.length - 1] || 0;
+
+  // ── 소득 구조 ──
+  const incYears = [], jNPSarr = [], wNPSarr = [], acctArr = [], silverArr = [];
+  for(let y = retireStart; y <= Math.min(endYear, retireStart+35); y += 2) {
+    const age = y - birthJace;
+    const retAge = y - retireStart;
+    let living;
+    if(retAge < 10) living = v('live1');
+    else if(retAge < 20) living = v('live2');
+    else living = v('live3');
+    const jn = y >= jNPSYear ? v('jaceNPS') * (1-tax) : 0;
+    const wn = y >= wNPSYear ? v('wifeNPS') * (1-tax) : 0;
+    const silver = y >= silverYear ? v('silverFee') : 0;
+    const acct = Math.max(0, living - jn - wn);
+    incYears.push(y+'');
+    jNPSarr.push(+jn.toFixed(0));
+    wNPSarr.push(+wn.toFixed(0));
+    acctArr.push(+acct.toFixed(0));
+    silverArr.push(+silver.toFixed(0));
+  }
+
+  // ── KPI 업데이트 ──
+  const jNPSMon = v('jaceNPS') * (1 - tax);
+  const wNPSMon = v('wifeNPS') * (1 - tax);
+  const live1Mon = v('live1');
+  const acctW1 = Math.max(0, live1Mon - jNPSMon - wNPSMon);
+
+  document.getElementById('kpi-grid').innerHTML = `
+    <div class="kpi teal">
+      <div class="kpi-label">🚀 은퇴 시작 연도</div>
+      <div class="kpi-value">${retireStart}</div>
+      <div class="kpi-sub">Jace 만 ${retireStart - birthJace}세 은퇴</div>
+    </div>
+    <div class="kpi gold">
+      <div class="kpi-label">💰 적립 종료 총자산</div>
+      <div class="kpi-value">${retireBalance.toFixed(1)}<small style="font-size:0.9rem">억</small></div>
+      <div class="kpi-sub">${accEndYear}년 기준 | CAGR ${v('cagr')}%</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">📈 ${endAge}세 예상 잔고</div>
+      <div class="kpi-value">${bal100 >= 10000 ? (bal100/10000).toFixed(0)+'<small style="font-size:0.9rem">조</small>' : bal100.toFixed(0)+'<small style="font-size:0.9rem">억</small>'}</div>
+      <div class="kpi-sub">${endYear}년 | 배당+주가 복리</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-label">🏠 주택 구입</div>
+      <div class="kpi-value">${house}<small style="font-size:0.9rem">억</small></div>
+      <div class="kpi-sub">${retireStart}년 | 은퇴 시점 구입</div>
+    </div>`;
+
+  document.getElementById('kpi-grid2').innerHTML = `
+    <div class="kpi blue">
+      <div class="kpi-label">💴 Jace NPS 세후</div>
+      <div class="kpi-value">${jNPSMon.toFixed(0)}<small style="font-size:0.9rem">만/월</small></div>
+      <div class="kpi-sub">${jNPSYear}년 개시 (만 ${v('jaceNPSAge')}세)</div>
+    </div>
+    <div class="kpi pink">
+      <div class="kpi-label">💴 Wife NPS 세후</div>
+      <div class="kpi-value">${wNPSMon.toFixed(0)}<small style="font-size:0.9rem">만/월</small></div>
+      <div class="kpi-sub">${wNPSYear}년 개시 (만 65세)</div>
+    </div>
+    <div class="kpi teal">
+      <div class="kpi-label">🌴 1단계 월 생활비</div>
+      <div class="kpi-value">${v('live1')}<small style="font-size:0.9rem">만/월</small></div>
+      <div class="kpi-sub">계좌인출 ${acctW1.toFixed(0)}만 | G=H ✅</div>
+    </div>
+    <div class="kpi gold">
+      <div class="kpi-label">🏨 실버타운</div>
+      <div class="kpi-value">${silverYear}<small style="font-size:0.9rem">년</small></div>
+      <div class="kpi-sub">보증금 ${silverDep}억 | 관리비 ${v('silverFee')}만/월</div>
+    </div>`;
+
+  // ── 차트 업데이트 ──
+  const chartCfg = { responsive:true, plugins:{legend:{labels:{color:'#7AABCC',font:{size:10}}}},
+    scales:{x:{ticks:{color:'#4A7090',font:{size:9}},grid:{color:'rgba(30,61,92,0.5)'}},
+            y:{ticks:{color:'#4A7090',font:{size:9}},grid:{color:'rgba(30,61,92,0.5)'}}} };
+
+  if(accChart) accChart.destroy();
+  accChart = new Chart(document.getElementById('accChart'), {
+    type:'bar',
+    data:{
+      labels: accLabels,
+      datasets:[{label:'총자산(억)',data:accTotals,
+        backgroundColor:'rgba(23,132,122,0.7)',borderColor:'rgba(32,160,144,1)',borderWidth:1}]
+    },
+    options:{...chartCfg, plugins:{...chartCfg.plugins,
+      tooltip:{callbacks:{label:d=>`${d.dataset.label}: ${d.raw.toFixed(1)}억`}}}}
+  });
+
+  if(retChart) retChart.destroy();
+  const retLabels = retYears.map((y,i)=>i%5===0?y+'':'');
+  retChart = new Chart(document.getElementById('retChart'), {
+    type:'line',
+    data:{
+      labels: retYears.map(y=>y+''),
+      datasets:[
+        {label:'잔고(억)',data:retBals,borderColor:'#3A7FBF',backgroundColor:'rgba(58,127,191,0.1)',
+          borderWidth:2,tension:0.3,pointRadius:0,fill:true},
+        {label:'연수익(억)',data:retIncome,borderColor:'rgba(212,160,23,0.8)',
+          borderWidth:1.5,tension:0.3,pointRadius:0},
+        {label:'연인출(억)',data:retWithdraw,borderColor:'rgba(192,57,43,0.8)',
+          borderWidth:1.5,tension:0.3,pointRadius:0}
+      ]
+    },
+    options:{...chartCfg, plugins:{...chartCfg.plugins,
+      tooltip:{callbacks:{label:d=>`${d.dataset.label}: ${d.raw.toFixed(1)}억`}}}}
+  });
+
+  if(incChart) incChart.destroy();
+  incChart = new Chart(document.getElementById('incChart'), {
+    type:'bar',
+    data:{
+      labels: incYears,
+      datasets:[
+        {label:'Jace NPS',data:jNPSarr,backgroundColor:'rgba(136,14,79,0.85)',stack:'s'},
+        {label:'Wife NPS',data:wNPSarr,backgroundColor:'rgba(173,20,87,0.7)',stack:'s'},
+        {label:'계좌인출',data:acctArr,backgroundColor:'rgba(21,101,192,0.8)',stack:'s'},
+        {label:'실버관리비',data:silverArr,backgroundColor:'rgba(78,52,46,0.8)',stack:'s'},
+      ]
+    },
+    options:{...chartCfg, scales:{...chartCfg.scales,
+      x:{stacked:true,ticks:{color:'#4A7090',font:{size:9}},grid:{color:'rgba(30,61,92,0.5)'}},
+      y:{stacked:true,ticks:{color:'#4A7090',font:{size:9}},grid:{color:'rgba(30,61,92,0.5)'}},
+    }}
+  });
+
+  // ── 요약 테이블 ──
+  const s1end = retireStart + 9;
+  const s2end = retireStart + 19;
+  document.getElementById('summaryTable').innerHTML = `
+    <thead><tr>
+      <th>구분</th><th>기간</th><th>생활비목표</th>
+      <th>Jace NPS</th><th>Wife NPS</th><th>계좌인출(E)</th>
+      <th>G=H 검증</th><th>비고</th>
+    </tr></thead>
+    <tbody>
+      <tr><td class="label">적립기</td><td>${curYear}~${accEndYear}</td>
+        <td>-</td><td>미수령</td><td>미수령</td><td>투자 운용</td>
+        <td class="val-good">목표달성시 ✅</td><td>CAGR ${v('cagr')}%</td></tr>
+      <tr><td class="label">은퇴 1단계</td><td>${retireStart}~${s1end}</td>
+        <td>${v('live1')}만/월</td>
+        <td>${jNPSMon.toFixed(0)}만</td>
+        <td>${retireStart <= jNPSYear ? '0' : wNPSMon.toFixed(0)}만</td>
+        <td>${Math.max(0, v('live1') - jNPSMon).toFixed(0)}만</td>
+        <td class="val-good">✅ G=H</td><td>여행·자동차</td></tr>
+      <tr><td class="label">은퇴 2단계</td><td>${s1end+1}~${s2end}</td>
+        <td>${v('live2')}만/월</td>
+        <td>${jNPSMon.toFixed(0)}만</td><td>${wNPSMon.toFixed(0)}만</td>
+        <td>${Math.max(0, v('live2') - jNPSMon - wNPSMon).toFixed(0)}만</td>
+        <td class="val-good">✅ G=H</td><td>안정기</td></tr>
+      <tr><td class="label">은퇴 3단계</td><td>${s2end+1}~${endYear}</td>
+        <td>${v('live3')}만/월</td>
+        <td>${jNPSMon.toFixed(0)}만</td><td>${wNPSMon.toFixed(0)}만</td>
+        <td>${Math.max(0, v('live3') - jNPSMon - wNPSMon).toFixed(0)}만</td>
+        <td class="val-good">✅ G=H</td><td>실버타운</td></tr>
+    </tbody>`;
+}
+
+// 초기 실행
+calc();
+</script>
+</body>
+</html>
